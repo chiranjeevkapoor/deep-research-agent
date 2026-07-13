@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deep Research Agent</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f1a;
+      --panel: #121826;
+      --panel-2: #0e1420;
+      --border: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9aa4b2;
+      --accent: #6366f1;
+      --accent-2: #22d3ee;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(1200px 600px at 80% -10%, #1b2440 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 28px 24px 8px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-size: 20px;
+    }
+    h1 { font-size: 22px; margin: 0; letter-spacing: -0.02em; }
+    .tagline { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 16px 24px 60px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    label { display: block; font-size: 12.5px; color: var(--muted); margin: 14px 0 6px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+    label:first-child { margin-top: 0; }
+    textarea, input[type="range"] { width: 100%; }
+    textarea {
+      background: var(--panel-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; font-size: 14.5px; resize: vertical; min-height: 96px;
+      font-family: inherit;
+    }
+    textarea:focus { outline: none; border-color: var(--accent); }
+    .slider-row { display: flex; align-items: center; gap: 10px; }
+    .slider-val {
+      min-width: 26px; text-align: center; font-variant-numeric: tabular-nums;
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 3px 0; font-size: 13px;
+    }
+    .hint { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
+    button.run {
+      margin-top: 18px; width: 100%; border: none; cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), #7c3aed);
+      color: white; font-weight: 700; font-size: 15px;
+      padding: 12px; border-radius: 10px; transition: transform .08s, opacity .2s;
+    }
+    button.run:hover { transform: translateY(-1px); }
+    button.run:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab {
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+      padding: 7px 14px; border-radius: 999px; font-size: 13px; cursor: pointer;
+    }
+    .tab.active { color: var(--text); border-color: var(--accent); background: #18213a; }
+    .tab .count { color: var(--muted); font-size: 11px; }
+
+    #feed { max-height: 62vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .event {
+      display: flex; gap: 10px; align-items: flex-start;
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-left: 3px solid var(--muted);
+      border-radius: 10px; padding: 9px 12px; font-size: 13.5px;
+      animation: fade .25s ease;
+    }
+    @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+    .event .ico { font-size: 15px; line-height: 1.4; }
+    .event.supervisor { border-left-color: var(--accent-2); }
+    .event.plan { border-left-color: var(--accent); }
+    .event.search { border-left-color: var(--amber); }
+    .event.worker { border-left-color: #a78bfa; }
+    .event.done { border-left-color: var(--green); }
+    .event.skip { border-left-color: var(--muted); opacity: .75; }
+    .event.error { border-left-color: var(--red); color: var(--red); }
+    .event.start { border-left-color: var(--green); font-weight: 600; }
+
+    .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 40px 10px; }
+    .spinner {
+      width: 15px; height: 15px; border: 2px solid var(--border);
+      border-top-color: var(--accent-2); border-radius: 50%;
+      display: inline-block; animation: spin .7s linear infinite; vertical-align: -2px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #report { display: none; }
+    #report.show { display: block; }
+    .report-body { line-height: 1.65; font-size: 15px; }
+    .report-body h1 { font-size: 24px; margin-top: 0; }
+    .report-body h2 { font-size: 19px; margin-top: 26px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .report-body h3 { font-size: 16px; color: var(--accent-2); }
+    .report-body a { color: var(--accent-2); word-break: break-word; }
+    .report-body ul { padding-left: 20px; }
+    .report-body code { background: var(--panel-2); padding: 2px 5px; border-radius: 5px; font-size: 13px; }
+    .actions { display: flex; gap: 8px; margin-bottom: 14px; }
+    .btn-ghost {
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 13px;
+    }
+    .btn-ghost:hover { border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">🔬</div>
+      <div>
+        <h1>Deep Research Agent</h1>
+        <div class="tagline">Multi-agent research over the live web — plans, searches, and synthesizes a cited report.</div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <label for="q">Research question</label>
+      <textarea id="q" placeholder="e.g. Why are reusable rockets so difficult to build?"></textarea>
+
+      <label for="depth">Depth <span class="hint">(how many times it recursively breaks topics down)</span></label>
+      <div class="slider-row">
+        <input type="range" id="depth" min="0" max="3" value="2" />
+        <span class="slider-val" id="depthVal">2</span>
+      </div>
+
+      <label for="breadth">Breadth <span class="hint">(sub-topics explored per level)</span></label>
+      <div class="slider-row">
+        <input type="range" id="breadth" min="1" max="5" value="3" />
+        <span class="slider-val" id="breadthVal">3</span>
+      </div>
+
+      <button class="run" id="runBtn">Start research</button>
+      <div class="hint" style="margin-top:10px">Deeper + broader research is more thorough but takes longer (often a few minutes).</div>
+    </section>
+
+    <section>
+      <div class="tabs">
+        <div class="tab active" id="tabFeed">Activity <span class="count" id="feedCount"></span></div>
+        <div class="tab" id="tabReport">Report</div>
+      </div>
+
+      <div class="card" id="feedCard">
+        <div id="feed"><div class="empty">Ask a question and watch the agents work in real time.</div></div>
+      </div>
+
+      <div class="card" id="report">
+        <div class="actions">
+          <button class="btn-ghost" id="copyBtn">Copy Markdown</button>
+          <button class="btn-ghost" id="dlBtn">Download .md</button>
+        </div>
+        <div class="report-body" id="reportBody"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const icons = { start:"🚀", supervisor:"🧭", plan:"🗺️", search:"🔎", worker:"🧑‍🔬", done:"✅", skip:"⏭️", error:"⚠️", log:"•" };
+
+    ["depth","breadth"].forEach(k => {
+      $(k).addEventListener("input", () => $(k+"Val").textContent = $(k).value);
+    });
+
+    let es = null, running = false, reportMd = "";
+
+    function setTab(which) {
+      const feed = which === "feed";
+      $("tabFeed").classList.toggle("active", feed);
+      $("tabReport").classList.toggle("active", !feed);
+      $("feedCard").style.display = feed ? "block" : "none";
+      $("report").classList.toggle("show", !feed);
+    }
+    $("tabFeed").onclick = () => setTab("feed");
+    $("tabReport").onclick = () => { if (reportMd) setTab("report"); };
+
+    function addEvent(kind, message) {
+      const feed = $("feed");
+      if (feed.querySelector(".empty")) feed.innerHTML = "";
+      const el = document.createElement("div");
+      el.className = "event " + kind;
+      el.innerHTML = `<span class="ico">${icons[kind] || "•"}</span><span>${escapeHtml(message)}</span>`;
+      feed.appendChild(el);
+      feed.scrollTop = feed.scrollHeight;
+      $("feedCount").textContent = feed.querySelectorAll(".event").length;
+    }
+
+    function addSpinner() {
+      const feed = $("feed");
+      const el = document.createElement("div");
+      el.className = "event"; el.id = "liveSpin";
+      el.innerHTML = `<span class="spinner"></span><span style="color:var(--muted)">Working…</span>`;
+      feed.appendChild(el);
+    }
+    function removeSpinner() { const s = $("liveSpin"); if (s) s.remove(); }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    function finish() {
+      running = false; removeSpinner();
+      $("runBtn").disabled = false; $("runBtn").textContent = "Start research";
+      if (es) { es.close(); es = null; }
+    }
+
+    $("runBtn").onclick = () => {
+      if (running) return;
+      const q = $("q").value.trim();
+      if (!q) { $("q").focus(); return; }
+
+      running = true; reportMd = "";
+      $("runBtn").disabled = true; $("runBtn").textContent = "Researching…";
+      $("feed").innerHTML = ""; $("feedCount").textContent = "";
+      $("report").classList.remove("show"); setTab("feed");
+      addSpinner();
+
+      const params = new URLSearchParams({ question: q, depth: $("depth").value, breadth: $("breadth").value });
+      es = new EventSource("/api/research?" + params.toString());
+
+      es.onmessage = (e) => {
+        const data = JSON.parse(e.data);
+        if (data.type === "report") {
+          reportMd = data.message;
+          $("reportBody").innerHTML = marked.parse(reportMd);
+          removeSpinner();
+          addEvent("done", "Report ready — opening Report tab.");
+          setTab("report");
+          return;
+        }
+        if (data.type === "end") { finish(); return; }
+        if (data.type === "error") { removeSpinner(); addEvent("error", data.message); return; }
+        removeSpinner();
+        addEvent(data.type, data.message);
+        addSpinner();
+      };
+      es.onerror = () => {
+        if (running) { addEvent("error", "Connection lost. The server may have timed out or restarted."); finish(); }
+      };
+    };
+
+    $("copyBtn").onclick = () => navigator.clipboard.writeText(reportMd);
+    $("dlBtn").onclick = () => {
+      const blob = new Blob([reportMd], { type: "text/markdown" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "research-report.md"; a.click();
+    };
+  </script>
+</body>
+</html>
