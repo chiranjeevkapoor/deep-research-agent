@@ -1,12 +1,4 @@
----
-title: Deep Research Agent
-emoji: 🔬
-colorFrom: indigo
-colorTo: blue
-sdk: docker
-app_port: 7860
-pinned: false
----
+
 
 # 🔬 Deep Research Agent
 
@@ -35,38 +27,7 @@ pip install -r requirements.txt
 python web_app.py         # http://localhost:8000
 ```
 
-You need two free API keys in `.env`:
 
-- `GEMINI_API_KEY` — https://aistudio.google.com/apikey
-- `TAVILY_API_KEY` — https://app.tavily.com (free tier includes monthly searches)
-
-> The CLI mode still works too: `python deep_research_agent.py` runs a one-off
-> research job and writes a `.md` file under `research_output/`.
-
-## Deploy free — Hugging Face Spaces (recommended)
-
-Genuinely free, no credit card, and it stores your API keys as secrets.
-
-1. Create an account at https://huggingface.co and click **New → Space**.
-2. Choose **Docker** as the SDK (blank template), give it a name, set it Public.
-3. Push this folder to the Space's git repo (the `Dockerfile` here is all it needs):
-   ```bash
-   git clone https://huggingface.co/spaces/<user>/<space-name>
-   # copy these files in (excluding .env, research_output/, __pycache__/)
-   git add . && git commit -m "deploy" && git push
-   ```
-4. In the Space, go to **Settings → Variables and secrets** and add two secrets:
-   `GEMINI_API_KEY` and `TAVILY_API_KEY`.
-5. The Space builds and serves on port 7860 automatically. Open its URL — done.
-
-## Deploy free — Render (alternative)
-
-1. Push this repo to GitHub.
-2. On https://render.com → **New → Web Service** → connect the repo.
-3. Runtime **Docker** (the `Dockerfile` is detected). Instance type: **Free**.
-4. Add environment variables `GEMINI_API_KEY` and `TAVILY_API_KEY`.
-5. Deploy. Note: the free tier sleeps after 15 min idle, so the first request
-   after a nap is slow.
 
 ## Notes
 
